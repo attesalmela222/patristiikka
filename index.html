@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patristiikka & Raamattu</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf8f4;
+  --bg2: #f3f0ea;
+  --bg3: #eae5db;
+  --text: #1a1714;
+  --text2: #5a5248;
+  --text3: #8a8278;
+  --accent: #6b3d2e;
+  --accent2: #9b5a3e;
+  --border: rgba(90,82,72,0.18);
+  --border2: rgba(90,82,72,0.32);
+  --sidebar: 240px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'EB Garamond', Georgia, serif; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.7; }
+
+/* Topbar */
+#topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  background: var(--bg); border-bottom: 1px solid var(--border2);
+  display: flex; align-items: center; gap: 0; height: 52px; padding: 0 20px;
+}
+#topbar h1 { font-family: 'Spectral', serif; font-size: 15px; font-weight: 600; letter-spacing: 0.03em; color: var(--accent); margin-right: 20px; white-space: nowrap; }
+.tab { font-family: 'EB Garamond', serif; font-size: 14px; padding: 6px 14px; border: none; background: none; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; height: 52px; transition: color 0.15s; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+#search-area { margin-left: auto; display: flex; align-items: center; gap: 8px; position: relative; }
+#search-input {
+  font-family: 'EB Garamond', serif; font-size: 14px;
+  padding: 5px 30px 5px 12px; border: 1px solid var(--border2);
+  border-radius: 20px; background: var(--bg2); color: var(--text);
+  width: 180px; transition: width 0.2s, border-color 0.15s;
+}
+#search-input:focus { outline: none; border-color: var(--accent); width: 230px; }
+#search-input::placeholder { color: var(--text3); }
+#search-clear { position: absolute; right: 52px; font-size: 13px; color: var(--text3); cursor: pointer; background: none; border: none; display: none; }
+#filter-btn {
+  font-family: 'EB Garamond', serif; font-size: 13px;
+  padding: 5px 12px; border: 1px solid var(--border2); border-radius: 20px;
+  background: var(--bg2); color: var(--text2); cursor: pointer; white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+#filter-btn:hover, #filter-btn.has-filter { border-color: var(--accent); color: var(--accent); }
+#filter-panel {
+  display: none; position: absolute; top: 46px; right: 0;
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 10px;
+  padding: 16px; width: 290px; z-index: 200;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+}
+#filter-panel.open { display: block; }
+.fp-label { font-size: 11px; font-weight: 600; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin: 12px 0 6px; }
+.fp-label:first-child { margin-top: 0; }
+.fp-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-family: 'EB Garamond', serif; font-size: 13px; padding: 3px 12px; border-radius: 20px; border: 1px solid var(--border2); background: none; cursor: pointer; color: var(--text2); transition: all 0.15s; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fp-select { width: 100%; font-family: 'EB Garamond', serif; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border2); border-radius: 6px; background: var(--bg2); color: var(--text); margin-top: 2px; }
+.fp-actions { display: flex; gap: 8px; margin-top: 14px; }
+.fp-actions button { flex: 1; font-family: 'EB Garamond', serif; font-size: 13px; padding: 6px; border: 1px solid var(--border2); border-radius: 6px; background: none; cursor: pointer; color: var(--text2); transition: all 0.15s; }
+.fp-actions button:last-child { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Layout */
+#layout { display: flex; margin-top: 52px; height: calc(100vh - 52px); }
+#sidebar { width: var(--sidebar); min-width: var(--sidebar); border-right: 1px solid var(--border); overflow-y: auto; background: var(--bg2); padding-bottom: 40px; }
+.group-title { font-size: 10px; font-weight: 600; color: var(--text3); padding: 14px 16px 4px; letter-spacing: 0.08em; text-transform: uppercase; }
+.list-item { display: block; width: 100%; text-align: left; padding: 6px 16px; font-family: 'EB Garamond', serif; font-size: 14px; color: var(--text2); background: none; border: none; cursor: pointer; border-left: 3px solid transparent; transition: all 0.12s; line-height: 1.4; }
+.list-item:hover { background: var(--bg3); color: var(--text); }
+.list-item.active { color: var(--accent); border-left-color: var(--accent); background: var(--bg); font-weight: 500; }
+
+/* Content */
+#content { flex: 1; overflow-y: auto; padding: 40px 52px; max-width: 780px; }
+.content-title { font-family: 'Spectral', serif; font-size: 26px; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.3; }
+.content-meta { font-size: 13px; color: var(--text3); margin-bottom: 28px; letter-spacing: 0.02em; }
+.back-btn { font-family: 'EB Garamond', serif; font-size: 13px; color: var(--text3); background: none; border: none; cursor: pointer; padding: 0; margin-bottom: 20px; display: inline-block; }
+.back-btn:hover { color: var(--accent); }
+
+/* Raamattu */
+.verse-block { margin-bottom: 14px; font-size: 17px; line-height: 1.85; color: var(--text); }
+.vnum { font-size: 10px; font-weight: 600; color: var(--accent2); vertical-align: super; margin-right: 2px; font-family: sans-serif; }
+
+/* Kirkkoisä-teksti */
+.father-intro { font-size: 14px; color: var(--text2); line-height: 1.75; margin-bottom: 20px; border-left: 3px solid var(--bg3); padding-left: 16px; }
+.chapter-heading { font-family: 'Spectral', serif; font-size: 13px; font-weight: 600; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin: 28px 0 8px; }
+.father-text { font-size: 16.5px; line-height: 1.9; color: var(--text); margin-bottom: 6px; }
+.father-note { font-size: 13px; color: var(--text3); font-style: italic; margin-top: 4px; margin-bottom: 16px; border-left: 2px solid var(--border2); padding-left: 10px; }
+.source-note { font-size: 12px; color: var(--text3); margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+/* Kommentit */
+.comment-section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+.comment-section h3 { font-family: 'Spectral', serif; font-size: 14px; font-weight: 600; color: var(--text3); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 16px; }
+.comment-card { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; background: var(--bg2); }
+.comment-who { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 6px; letter-spacing: 0.02em; }
+.comment-text { font-size: 14px; font-style: italic; color: var(--text2); line-height: 1.75; }
+
+/* Teoslistaus */
+.work-item { padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: color 0.12s; }
+.work-item:hover { color: var(--accent); }
+.work-title { font-size: 15px; color: var(--text); }
+.work-status { font-size: 12px; color: var(--text3); margin-top: 2px; }
+.work-item.available .work-title { color: var(--accent); }
+.work-item.available .work-status { color: var(--accent2); }
+
+/* Hakutulokset */
+.search-result { padding: 14px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: all 0.12s; }
+.search-result:hover .sr-title { color: var(--accent); }
+.sr-source { font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 3px; letter-spacing: 0.03em; }
+.sr-title { font-size: 16px; color: var(--text); margin-bottom: 4px; transition: color 0.12s; }
+.sr-snippet { font-size: 14px; color: var(--text2); line-height: 1.6; font-style: italic; }
+mark { background: rgba(107,61,46,0.12); color: var(--accent); border-radius: 2px; padding: 0 2px; }
+.no-results { text-align: center; padding: 60px 20px; color: var(--text3); font-style: italic; font-size: 18px; }
+.placeholder { color: var(--text3); font-style: italic; font-size: 17px; text-align: center; padding: 80px 20px; line-height: 2; }
+
+/* Tags */
+.tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 20px; border: 1px solid var(--border2); color: var(--text2); margin: 0 4px 6px 0; }
+
+/* Chapter nav */
+.chapter-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chapter-btn { font-family: 'EB Garamond', serif; font-size: 14px; padding: 5px 14px; border: 1px solid var(--border2); border-radius: 6px; background: var(--bg2); color: var(--text2); cursor: pointer; transition: all 0.12s; }
+.chapter-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+@media (max-width: 680px) {
+  #sidebar { display: none; }
+  #content { padding: 24px 20px; }
+  #search-input { width: 120px; }
+  #search-input:focus { width: 160px; }
+}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <h1>Patristiikka &amp; Raamattu</h1>
+  <button class="tab active" onclick="switchTab('raamattu',this)">Raamattu</button>
+  <button class="tab" onclick="switchTab('isaet',this)">Kirkkoisät</button>
+  <button class="tab" onclick="switchTab('reformaattorit',this)">Reformaattorit</button>
+  <div id="search-area">
+    <input id="search-input" type="text" placeholder="Hae tekstejä…" oninput="onSearchInput(this.value)" onkeydown="if(event.key==='Enter')doSearch()"/>
+    <button id="search-clear" onclick="clearSearch()">✕</button>
+    <button id="filter-btn" onclick="toggleFilter()">Rajaa ▾</button>
+    <div id="filter-panel">
+      <div class="fp-label">Lähde</div>
+      <div class="fp-row">
+        <button class="chip on" id="chip-raamattu" onclick="toggleChip('raamattu')">Raamattu</button>
+        <button class="chip on" id="chip-isaet" onclick="toggleChip('isaet')">Kirkkoisät</button>
+        <button class="chip on" id="chip-ref" onclick="toggleChip('ref')">Reformaattorit</button>
+      </div>
+      <div class="fp-label">Tarkenna — Raamatun kirja</div>
+      <select class="fp-select" id="filter-book" onchange="updateFilterBtn()">
+        <option value="">Kaikki kirjat</option>
+        <option>1. Mooseksen kirja</option><option>2. Mooseksen kirja</option><option>Psalmit</option><option>Sananlaskut</option><option>Jesajan kirja</option><option>Jeremian kirja</option><option>Matteuksen evankeliumi</option><option>Markuksen evankeliumi</option><option>Luukkaan evankeliumi</option><option>Johanneksen evankeliumi</option><option>Apostolien teot</option><option>Roomalaiskirje</option><option>1. Korinttolaiskirje</option><option>Galatalaiskirje</option><option>Efesolaiskirje</option><option>Filippiläiskirje</option><option>Heprealaiskirje</option><option>Ilmestyskirja</option>
+      </select>
+      <div class="fp-label">Tarkenna — Kirkkoisä / Reformaattori</div>
+      <select class="fp-select" id="filter-person" onchange="updateFilterBtn()">
+        <option value="">Kaikki henkilöt</option>
+        <optgroup label="Kirkkoisät">
+          <option>Ignatios Antiokialainen</option><option>Irenaeus Lyonilainen</option><option>Origenes</option><option>Athanasius Aleksandrialainen</option><option>Basileios Suuri</option><option>Johannes Khrysostomos</option><option>Augustinus Hippolainen</option><option>Hieronymus</option>
+        </optgroup>
+        <optgroup label="Reformaattorit">
+          <option>Martti Luther</option><option>Philipp Melanchthon</option><option>Johannes Calvin</option>
+        </optgroup>
+      </select>
+      <div class="fp-actions">
+        <button onclick="resetFilters()">Nollaa</button>
+        <button onclick="doSearch();toggleFilter()">Hae</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="layout">
+  <div id="sidebar"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+
+const raamattuGroups = [
+  {g:"Laki",books:["1. Mooseksen kirja","2. Mooseksen kirja","3. Mooseksen kirja","4. Mooseksen kirja","5. Mooseksen kirja"]},
+  {g:"Historialliset kirjat",books:["Joosuan kirja","Tuomarien kirja","Ruutin kirja","1. Samuelin kirja","2. Samuelin kirja","1. Kuningasten kirja","2. Kuningasten kirja","1. Aikakirja","2. Aikakirja","Esran kirja","Nehemian kirja","Esterin kirja"]},
+  {g:"Viisauskirjallisuus",books:["Jobin kirja","Psalmit","Sananlaskut","Saarnaaja","Korkea veisu"]},
+  {g:"Suuret profeetat",books:["Jesajan kirja","Jeremian kirja","Valitusvirret","Hesekielin kirja","Danielin kirja"]},
+  {g:"Pienet profeetat",books:["Hoosean kirja","Joelin kirja","Aamoksen kirja","Obadjan kirja","Joonan kirja","Mikan kirja","Nahumin kirja","Habakukin kirja","Sefanjan kirja","Haggain kirja","Sakarjan kirja","Malakian kirja"]},
+  {g:"Evankeliumit",books:["Matteuksen evankeliumi","Markuksen evankeliumi","Luukkaan evankeliumi","Johanneksen evankeliumi"]},
+  {g:"Historia &amp; Kirjeet",books:["Apostolien teot","Roomalaiskirje","1. Korinttolaiskirje","2. Korinttolaiskirje","Galatalaiskirje","Efesolaiskirje","Filippiläiskirje","Kolossalaiskirje","1. Tessalonikalaiskirje","2. Tessalonikalaiskirje","1. Timoteuskirje","2. Timoteuskirje","Tiituskirje","Filemonin kirje","Heprealaiskirje","Jaakobin kirje","1. Pietarin kirje","2. Pietarin kirje","1. Johanneksen kirje","2. Johanneksen kirje","3. Johanneksen kirje","Juudaksen kirje"]},
+  {g:"Ilmestyskirja",books:["Ilmestyskirja"]}
+];
+
+const isaetGroups = [
+  {g:"Apostoliset isät (n. 50–150)",people:[
+    {name:"Didakhe",dates:"n. 50–120",works:[{title:"Didakhe (Kahdentoista apostolin opetus)",key:"didakhe",status:"valmis"}]},
+    {name:"Klemens Roomalainen",dates:"n. 35–99",works:[
+      {title:"Ensimmäinen Klemensin kirje",key:"klemens1",status:"valmis"},
+      {title:"Toinen Klemensin kirje",key:"klemens2",status:"valmis"},
+    ]},
+    {name:"Ignatios Antiokialainen",dates:"n. 35–108",works:[
+      {title:"Kirje efesolaisille",key:"ignatios_ef",status:"valmis"},
+      {title:"Kirje roomalaisille",key:"ignatios_room",status:"valmis"},
+      {title:"Kirje filadelfilaisille",key:"ignatios_fil",status:"valmis"},
+      {title:"Kirje magnesialaisiille",key:"",status:"tulossa"},
+      {title:"Kirje smyrnalaisille",key:"",status:"tulossa"},
+    ]},
+    {name:"Polykarpos Smyrnalainen",dates:"n. 69–155",works:[{title:"Kirje filippiläisille",key:"",status:"tulossa"}]},
+    {name:"Justinos Marttyyri",dates:"n. 100–165",works:[{title:"Ensimmäinen apologia",key:"",status:"tulossa"},{title:"Dialogi Tryfonin kanssa",key:"",status:"tulossa"}]},
+  ]},
+  {g:"Toinen vuosisata",people:[
+    {name:"Irenaeus Lyonilainen",dates:"n. 130–202",works:[{title:"Adversus Haereses (Harhaoppeja vastaan)",key:"",status:"tulossa"},{title:"Apostolisen saarnan osoitus",key:"",status:"tulossa"}]},
+    {name:"Klemens Aleksandrialainen",dates:"n. 150–215",works:[{title:"Protreptikos",key:"",status:"tulossa"},{title:"Stromata",key:"",status:"tulossa"}]},
+    {name:"Tertullianus",dates:"n. 155–220",works:[{title:"Apologeticum",key:"",status:"tulossa"},{title:"Adversus Marcionem",key:"",status:"tulossa"}]},
+  ]},
+  {g:"Kolmas vuosisata",people:[
+    {name:"Origenes",dates:"n. 185–254",works:[{title:"De Principiis",key:"",status:"tulossa"},{title:"Contra Celsum",key:"",status:"tulossa"}]},
+    {name:"Cyprianus Karthagolanen",dates:"n. 200–258",works:[{title:"De unitate ecclesiae",key:"",status:"tulossa"}]},
+  ]},
+  {g:"Neljäs vuosisata (kultakausi)",people:[
+    {name:"Athanasius Aleksandrialainen",dates:"n. 296–373",works:[{title:"De Incarnatione",key:"",status:"tulossa"},{title:"Contra Arianos",key:"",status:"tulossa"}]},
+    {name:"Basileios Suuri",dates:"329–379",works:[{title:"De Spiritu Sancto",key:"",status:"tulossa"},{title:"Hexaemeron",key:"",status:"tulossa"}]},
+    {name:"Gregorios Nazianzilainen",dates:"329–390",works:[{title:"Teologiset puheet",key:"",status:"tulossa"}]},
+    {name:"Gregorios Nyssalainen",dates:"n. 335–395",works:[{title:"De Vita Moysis",key:"",status:"tulossa"},{title:"De hominis opificio",key:"",status:"tulossa"}]},
+    {name:"Johannes Khrysostomos",dates:"n. 347–407",works:[{title:"Homiliat Matteuksesta",key:"",status:"tulossa"},{title:"Homiliat Johanneksesta",key:"",status:"tulossa"},{title:"De Sacerdotio",key:"",status:"tulossa"}]},
+    {name:"Hieronymus",dates:"n. 347–420",works:[{title:"Vulgata — johdanto",key:"",status:"tulossa"},{title:"Kirjeet (valikoima)",key:"",status:"tulossa"}]},
+    {name:"Augustinus Hippolainen",dates:"354–430",works:[{title:"Tunnustukset",key:"",status:"tulossa"},{title:"Jumalan kaupunki (valikoima)",key:"",status:"tulossa"},{title:"De Trinitate (valikoima)",key:"",status:"tulossa"}]},
+  ]},
+  {g:"Myöhempi patristiikka",people:[
+    {name:"Kyrillos Aleksandrialainen",dates:"n. 376–444",works:[{title:"Contra Nestorium",key:"",status:"tulossa"}]},
+    {name:"Pseudo-Dionysios Areopagita",dates:"n. 500",works:[{title:"De Divinis Nominibus",key:"",status:"tulossa"},{title:"Mystica Theologia",key:"",status:"tulossa"}]},
+    {name:"Johannes Damaskolainen",dates:"n. 675–749",works:[{title:"De Fide Orthodoxa (valikoima)",key:"",status:"tulossa"}]},
+  ]}
+];
+
+const refGroups = [
+  {g:"Luterilainen reformaatio",people:[
+    {name:"Martti Luther",dates:"1483–1546",works:[{title:"95 teesiä (1517)",key:"",status:"tulossa"},{title:"Heidelbergin disputaatio (1518)",key:"",status:"tulossa"},{title:"Kristityn vapaudesta (1520)",key:"",status:"tulossa"},{title:"Iso katekismus",key:"",status:"tulossa"},{title:"Pieni katekismus",key:"",status:"tulossa"}]},
+    {name:"Philipp Melanchthon",dates:"1497–1560",works:[{title:"Loci Communes (1521)",key:"",status:"tulossa"},{title:"Augsburgin tunnustus (1530)",key:"",status:"tulossa"}]},
+    {name:"Martin Bucer",dates:"1491–1551",works:[{title:"De Regno Christi",key:"",status:"tulossa"}]},
+  ]},
+  {g:"Reformoitu reformaatio",people:[
+    {name:"Ulrich Zwingli",dates:"1484–1531",works:[{title:"67 artiklaa",key:"",status:"tulossa"}]},
+    {name:"Johannes Calvin",dates:"1509–1564",works:[{title:"Institutio Christianae Religionis (valikoima)",key:"",status:"tulossa"},{title:"Kommentaarit Raamattuun (valikoima)",key:"",status:"tulossa"}]},
+    {name:"Heinrich Bullinger",dates:"1504–1575",works:[{title:"Helvetin toinen tunnustuskirja",key:"",status:"tulossa"}]},
+  ]},
+  {g:"Anglikaaninen &amp; Radikaali",people:[
+    {name:"Thomas Cranmer",dates:"1489–1556",works:[{title:"Book of Common Prayer — johdanto",key:"",status:"tulossa"}]},
+    {name:"Menno Simons",dates:"1496–1561",works:[{title:"Kristuksen uudestisyntymisestä",key:"",status:"tulossa"}]},
+  ]}
+];
+
+// ── TEKSTIT ───────────────────────────────────────────────────────────────────
+
+const texts = {
+
+ignatios_ef: {
+  title: "Kirje efesolaisille",
+  meta: "Ignatios Antiokialainen · n. 35–108 jKr. · Käännetty kreikasta",
+  tags: ["Kristologia","Seurakunnan ykseys","Marttyyrius","Eukaristia"],
+  intro: `Ignatios Antiokialainen kirjoitti seitsemän säilynyttä kirjettään matkalla Antiokiasta Roomaan, missä häntä odotti kuolema villipetoja vastaan. Kirjeet on osoitettu Vähän-Aasian seurakunnille sekä Roomaan. Kirje efesolaisille on näistä laajin ja teologisesti rikkain. Ignatios kirjoittaa efesolaisille kiittäen heidän uskollisuudestaan ja varoittaen harhaopettajista, erityisesti dokeetisteistä, jotka kielsivät Kristuksen todellisen inkarnaation.`,
+  chapters: [
+    {num:1, title:"Johdanto — kiitos efesolaisille",
+    greek:"Ἰγνάτιος, ὁ καὶ Θεοφόρος, τῇ εὐλογημένῃ ἐν μεγέθει θεοῦ πατρὸς πληρώματι...",
+    text:`Ignatios, jota myös kutsutaan Jumalan kantajaksi, efesolaisille seurakunnalle — Aasian seurakunnista suurimmalle ja onnekkaille, jotka on esimäärätty iankaikkiseen ja muuttumattomaan kirkkauteen ennen aikojen alkua, yhdistetty ja valitut todellisessa kärsimyksessä Jumalan tahdon mukaisesti, Isän ja Herramme Jeesuksen Kristuksen tahdosta — seurakunnalle, joka on siunattu moninkertaisessa armossa, Jumalan täyteydessä: sydämellinen tervehdys puhtaassa ilossa Jeesuksessa Kristuksessa, meidän ikuisessa ilossame.`,
+    note:"Ignatios kutsuu itseään 'Θεοφόρος' (Theophoros) — 'Jumalan kantaja'. Nimitys viittaa sekä hengelliseen tilaan että ehkä hänen omaan nimekseen."},
+    {num:2, title:"Onesimoksen ylistys",
+    text:`Olen saanut tietää, että teille on saapunut Jumalan rakkauden ja armon mukaisesti seurakuntanne piispa Onesimos, jota ylistän Jumalassa, arvoisa mies; pyydän teitä rakastamaan häntä Jeesuksessa Kristuksessa, ja kaikkien teidän olevan hänen kaltaisiaan. Sillä siunattu on se, joka on antanut teille — te ansaitsette sellaista piispaa.`,
+    note:"Onesimos on Efeson piispa tässä ajassa. Ignatios ylistää häntä ja kehottaa seurakuntaa olemaan yksimielinen piispan kanssa."},
+    {num:3, title:"Ignatios ei käske, vaan pyytää",
+    text:`Eikä se, että olen Paavalin veli tai vanki Jeesuksen Kristuksen tähden, anna minulle oikeutta käskeä teitä. En ole vielä täydellistynyt Jeesuksessa Kristuksessa — nyt vasta alan oppia, ja puhun teille kumppaneinani oppimisessa. Minun oli teidän vahvistettava minua uskossa, kehotuksessa, kärsivällisyydessä ja pitkämielisyydessä. Mutta koska rakkaus ei salli minun olla hiljaa teistä, olen päättänyt kehottaa teitä elämään yhteen Jumalan tahdon kanssa.`,
+    note:"Ignatios osoittaa nöyryyttä — hän on kahlittu vanki, ei auktoriteetti. Silti juuri tämä asema antaa hänelle painoa."},
+    {num:4, title:"Yksimielisyys piispan kanssa",
+    text:`Siksi sopii teidän kulkea yhdessä piispan tahdon kanssa, kuten jo teette. Sillä teidän arvoisa presbyteerionne, joka on Jumalan arvoinen, on niin yhdistynyt piispaanne kuin kielet ovat yhdistyneet harpun kieliin. Siksi Jeesus Kristus ylistetään teidän sopuisassa yhteisymmärryksessänne ja yksimielisessä rakkaudessanne. Tulkaa siis kaikki yhteen, kuin yhdestä temppelissä — ikään kuin yhden alttarin ääreen, yhden Jeesuksen Kristuksen luo, joka lähti Isän luota, on Isässä ja palasi Isän luo.`,
+    note:"Harppu-vertaus on kuuluisa: presbyteeri on kielet, piispa soittaja — yhdessä ne tekevät sopusointuisen musiikin."},
+    {num:5, title:"Eukaristian merkitys",
+    text:`Sillä jos joku on piispan ulkopuolella, hän ei palvele Jumalaa. Jokaisen, joka tekee jotakin ilman piispaa, presbyteeriä tai diakoneja, ei ole puhdas omassatunnossaan. Ei siksi, että tietäisin jonkun teistä elävän niin — vaan varoitan teitä rakkauden nimissä, kun tiedän mitä tulee tapahtumaan. Olkaa siis vaatimattomia kaikessa, Jumalan itsensä, Jeesuksen Kristuksen ja rakastetun piispan kanssa sopusoinnussa.`,
+    note:""},
+    {num:6, title:"Piispa on näkymätön piispa",
+    text:`Ja se, joka kunnioittaa piispaa, on kunnioitettu Jumalan tykönä; mutta se, joka tekee jotakin piispan tietämättä, palvelee Perkelettä. Olkoon siis kaikki teillä runsaasti armossa — sillä te ansaitsette sen. Te virkistitte minua jokaisessa suhteessa, ja Jeesus Kristus virkistäköön teitä. Olin poissa ruumiillisesti, mutta sydämessäni olen ollut teidän kanssanne.`,
+    note:""},
+    {num:7, title:"Yksi lääkäri — Kristus",
+    text:`On vain yksi lääkäri: lihallinen ja hengellinen, syntynyt ja syntymätön, lihaksi Jumalassa tullut, todellisessa kuolemassa oleva todellinen elämä — sekä Mariasta että Jumalasta, ensin kärsinyt ja sitten ylösnoussut — Herramme Jeesus Kristus.`,
+    note:"Tämä on yksi varhaiskristillisyyden tiiveimmistä kristologisista tiivistelmistä. Ignatios vastaa doketismiin: Kristus on todella lihallinen JA hengellinen."},
+    {num:8, title:"Hiljaisuudesta",
+    text:`Älkää eksyköhän, veljet: harhaopettajien vaikutukset eivät peri Jumalan valtakuntaa. Jos he, jotka tekevät niin lihallisesti, kuolevat — kuinka paljon enemmän, jos joku turmelee pahalla opilla Jumalan uskon, jonka tähden Jeesus Kristus on ristiinnaulittu! Tällainen ihminen, saastuneena, menee sammumattomaan tuleen — niin kuin häntä kuuntelevat.`,
+    note:""},
+    {num:9, title:"Efesolaiset ovat kuulleet oikein",
+    text:`Minä olen saanut tietää, että jotkut kulkivat teidän luotanne opettaen pahoja asioita — mutta te ette sallineet heidän kylvää siementä teidän joukkoonsa, vaan sulitte korvanne kuullaksenne mitä heillä oli annettavana — kuin kiviä Jumalan temppeliin, valmistettuna Isän rakennukseen, ylösnostettuina Jeesuksen Kristuksen ristin kautta, käyttäen Pyhää Henkeä köytenä; teidän uskonteenne on koukku ja rakkautenne tie, joka johtaa Jumalaan.`,
+    note:"Kirkkorakennuksen metafora on voimakas: seurakuntalaiset ovat kiviä, risti on nosto-laite, Henki on köysi."},
+    {num:10, title:"Rukoilkaa myös vihollisistanne",
+    text:`Rukoilkaa myös muiden ihmisten puolesta — sillä heille on toivoa parannukseen, jotta he löytäisivät Jumalan. Antakaa siis heidän tulla opetettaviksi teidän töistänne. Heidän vihan edessä olkaa lempeät, heidän suurten sanojen edessä nöyrät, heidän pilkkansa edessä rukoilevat, heidän harhansa edessä vakaat uskossa, heidän raakuutensa edessä sivilisoidut — älkää pyrkikö kostamaan heidän käytöstään. Olkaa heidän veljinään armollisessa kärsivällisyydessä, Herraamme jäljitellen: kuka on enemmän epäoikeudenmukaisesti kohdeltu, kuka enemmän köyhtynyt, kuka enemmän torjuttu? Niin ettei paha rikkaruoho kasvaisi teissä — vaan pysykää Jeesuksessa Kristuksessa puhtaana ja siveänä lihassa ja hengessä.`,
+    note:"Yksi Ignatioksen kauneimmista kohdista: vihollisten rakastaminen ei ole passiivisuutta vaan aktiivista lempeyttä."},
+    {num:11, title:"Aikojen loppu on lähellä",
+    text:`Nämä ovat viimeisiä aikoja. Olkaa siis häpeässä ja pelätkää Jumalan pitkämielisyyttä, ettei se teille koidu tuomioksi. Sillä pelätkää joko tulevaa vihaa tai rakastakaa nykyistä armoa — toinen näistä on löydettävä Jeesuksessa Kristuksessa todellisuudessa. Lukuun ottamatta häntä, ei meillä ole mitään todellista elämää.`,
+    note:""},
+    {num:12, title:"Paavalin muisto",
+    text:`Minä tiedän, keitä te olette ja missä te asutte — nimittäin Paavalissa. Sillä Paavali, joka on pyhitetty ja todistettu ja siunattu — jonka jalanjäljissä tahdon kulkea, kun minut vietäisiin Jumalaan — muistaa teitä kaikissa kirjeissään Jeesuksessa Kristuksessa.`,
+    note:"Paavalin kirjeet ovat jo tässä kohtaa (n. 108 jKr.) kokoelmana tunnettuja ja arvostettuja."},
+    {num:13, title:"Kokooontukaa usein",
+    text:`Koettakaa siis tulla useammin yhteen Jumalan kiittämiseen ja ylistämiseen. Sillä kun kokoonnutte usein, Saatanan voimat kukistuvat, ja hänen tuhonsa hajoaa teidän uskon sopusoinnussa. Ei ole mitään parempaa kuin rauha, jolla kaikki taistelu taivaissa ja maan päällä on lopetettu.`,
+    note:"Yhteinen eukaristinen jumalanpalvelus nähdään taisteluna kosmista pahaa vastaan."},
+    {num:14, title:"Juuri ja hedelmä",
+    text:`Mikään ei ole piilotettu Herralta, vaan jopa meidän salaiset asiat ovat hänen lähellänsä. Tehkäämme siis kaikki asiat ikään kuin hän asuisi meissä — niin että me olemme hänen temppelinänsä ja hän Jumalanamme meissä. Tämä on niin ja tulee olemaan, kunhan rakastamme häntä oikein.`,
+    note:""},
+    {num:15, title:"Hiljaisuuden voima",
+    text:`Onko se parempi, joka opettaa muttei tee? Tai se, joka tekee muttei opeta? On parempi olla hiljaa ja olla, kuin puhua eikä olla. Se on hyvää, kun joku opettaa ja tekee. Hän, joka todella omistaa Jeesuksen Kristuksen sanan, kuulee myös hänen hiljaisuutensa — niin että hän voi olla täydellinen: niin että hän tekisi puheensa teoiksi ja teoistaan tulisi tunnettavaksi hiljaisuudessa.`,
+    note:"Tämä on yksi Ignatioksen tunnetuimmista aforismeista. Hiljaisuus ei ole passiivisuutta vaan Logoksen todellista läsnäoloa."},
+    {num:16, title:"Harhaoppi tuo kuoleman",
+    text:`Älkäämme eksyköhän, veljet: ne, jotka turmelevat koteja, ei peri Jumalan valtakuntaa. Jos siis ne, jotka tekevät niin lihallisesti, kuolevat — kuinka paljon enemmän, jos joku pahalla opilla turmelee Jumalan uskon, jonka tähden Jeesus Kristus on ristiinnaulittu? Tällainen ihminen saastuneena menee sammumattomaan tuleen — ja samoin se, joka kuuntelee häntä.`,
+    note:""},
+    {num:17, title:"Myrrami Herralle",
+    text:`Siksi Herra otti päähänsä myrramin, jotta hän hengittäisi kirkon katoamattomuuden. Älkää saastuttako itsejänne heresian pahanhajuisella opilla — niin ettei Herra heitä teitä pois synnin hajun tähden. Sillä hän sanoi: 'Kuule minua, Isäni, ja anna minulle nämä, jotka ovat sinulle otollisia.'`,
+    note:"Mirha ja tuoksu ovat pelastuksen symboleja — vastakohta harhaopille, joka on pahanhajuinen."},
+    {num:18, title:"Risti — Jumalan voima",
+    text:`Herrani risti on kompastuskivi tyhmille ja häväistys ylpeille — mutta meille se on ylösnousemus ja ikuinen elämä. Missä on viisas? Missä on väittelijä? Missä on niiden, joita kutsutaan älyllisiksi, ylpeys? Sillä meidän Jumalamme Jeesus Kristus on kantanut Maria kohtuvessaan Isän suunnitelman mukaisesti, Daavidin siemenestä mutta myös Pyhästä Hengestä — hän syntyi ja kastettiin, jotta hän puhdistasi veden kärsimyksellään.`,
+    note:"Viittaus 1. Kor. 1:18–25. Risti on skandaali maailmalle mutta elämä uskoville."},
+    {num:19, title:"Tähti Betlehemissä — kolme salaisuutta",
+    text:`Tämän maailman ruhtinaalta oli kätketty Marian neitsyys, hänen synnytyksensä ja samoin Herramme kuolema — kolme huutavaa salaisuutta, jotka tehtiin Jumalan hiljaisuudessa. Kuinka ne sitten ilmoitettiin aikakausille? Tähti loisti taivaalla enemmän kuin kaikki tähdet, ja sen valo oli sanomaton, ja sen uutuus herätti hämmennyksen — kaikki muut tähdet yhdessä auringon ja kuun kanssa ympäröivät sen kuorona, mutta se itse loisti kaikkien yllä; ja hämmennys oli: mistä tämä uusi tähti tuli, joka oli erilainen kuin kaikki muut?`,
+    note:"Yksi varhaiskristillisyyden kauneimmista teksteistä — Betlehemin tähti kosmisena mysteerin paljastajana."},
+    {num:20, title:"Lupaus jatkosta — eukaristinen salaisuus",
+    text:`Jos Herra paljastaa minulle asian — kuten se on jokaisen erikseen ja yhteisesti — kirjoitan teille enemmän. Sillä toistaiseksi olen kirjoittanut vain lyhyesti uudesta ihmisestä, joka on Jeesus Kristus, joka on uskossa häneen ja rakkaudessa häneen — hänen kärsimyksessään ja ylösnousemuksessaan. Erityisesti jos Herra sallii minun nähdä teidät, tahdon kirjoittaa teille toisen kirjeen, jonka aion käynnistää sen, mitä olen alkanut kertoa, nimittäin Jumalan suunnitelmasta uuden ihmisen suhteen.`,
+    note:"Ignatios lupaa jatkaa — emme tiedä, kirjoittiko hän toista kirjettä, sillä hän kuoli Roomassa."},
+    {num:21, title:"Lopputervehdys",
+    text:`Rukoilkaa puolestani, jotta saavuttaisin Jumalan — Syyrian kirkon puolesta, josta en ole ansainnut kutsua sen paimeneksi. Sillä teidän rukouksenne ja rakkautenne tekevät minut Jumalassa täydelliseksi, jotta Syyrian seurakunta voisi pitää arvossa teidän seurakuntaanne Jumalassa. Efesolaiset tervehtivät teitä — he ovat kuuluisat kaikissa ajanjaksoissa. Tervehdys piispalle, arvoisalle presbyteerikselle ja Jumalassa rakastetuille diakoneille, ja kaikille yksittäin ja yhteisesti Jeesuksen Kristuksen nimessä ja hänen lihassaan ja veressään, hänen kärsimyksessään ja ylösnousemuksessaan lihallisessa ja hengellisessä yhdistyneenä.`,
+    note:"Kirje päättyy marttyyrin pyyntöön: rukoilkaa minun puolestani. Ignatios haluaa kuolla Kristuksen tähden."},
+  ]
+},
+
+joh_ev: {
+  title: "Johanneksen evankeliumi",
+  meta: "Raamattu · Uusi testamentti · KR-1938",
+  chapters: 21,
+  getText(ch) {
+    const t = {
+      1:`<div class="verse-block"><span class="vnum">1</span>Alussa oli Sana, ja Sana oli Jumalan tykönä, ja Jumala oli Sana. <span class="vnum">2</span>Hän oli alussa Jumalan tykönä. <span class="vnum">3</span>Kaikki on saanut syntynsä hänen kauttansa, eikä ilman häntä ole mitään syntynyt, mikä syntynyt on.</div><div class="verse-block"><span class="vnum">4</span>Hänessä oli elämä, ja elämä oli ihmisten valkeus. <span class="vnum">5</span>Ja valkeus loistaa pimeydessä, eikä pimeys ole sitä käsittänyt.</div><div class="verse-block"><span class="vnum">14</span>Ja Sana tuli lihaksi ja asui meidän keskellämme, ja me katselimme hänen kirkkauttansa, kirkkautta, jonka Isä ainoalle Pojallensa antaa, täynnä armoa ja totuutta.</div>`,
+      3:`<div class="verse-block"><span class="vnum">16</span>Sillä niin on Jumala maailmaa rakastanut, että hän antoi ainokaisen Poikansa, ettei yksikään, joka häneen uskoo, hukkuisi, vaan hänellä olisi iankaikkinen elämä. <span class="vnum">17</span>Ei Jumala lähettänyt Poikaansa maailmaan tuomitsemaan maailmaa, vaan sitä varten, että maailma hänen kauttansa pelastuisi.</div>`
+    };
+    return t[ch] || `<p style="color:var(--text3);font-style:italic">Luku ${ch} — teksti lisätään pian.</p>`;
+  },
+  getComments(ch) {
+    const c = {
+      1:[
+        {who:"Origenes (n. 228 jKr.) — Johanneksen kommentaari", text:"'Alussa oli Sana' — Origenes selittää, että 'alussa' (ἐν ἀρχῇ) viittaa Viisauteen, johon Sana on saanut alkunsa. Logos ei ole ajallinen luomus vaan ikuinen, Isän kanssa yhteinen järki ja tahto."},
+        {who:"Augustinus Hippolainen (n. 416 jKr.) — Traktaatit Johanneksen evankeliumista", text:"Augustinus vertaa Johanneksen prologia kotkan lentoon — Johannes kohoaa korkeimmalle kaikista evankelistoista ja katsoo suoraan jumalalliseen valoon. 'Sana oli Jumala' osoittaa, että Poika on samanluontoinen Isän kanssa."},
+        {who:"Johannes Khrysostomos (n. 390 jKr.) — Homilia Johanneksesta", text:"Khrysostomos huomauttaa, että Johannes ei aloita 'Jumalasta' vaan 'Sanasta' — jotta lukija voi ensin käsittää Logoksen välittäjänä ennen kuin ymmärtää hänen jumaluutensa täyden syvyyden."},
+      ],
+      3:[
+        {who:"Augustinus Hippolainen — Traktaatit Johanneksesta", text:"Augustinus selittää, että 'iankaikkinen elämä' ei tarkoita vain ajallista kestoa vaan Jumalan oman elämän osallisuutta — kvaliteettia, ei pelkkää kvantiteettia. Joh. 3:16 on koko evankeliumin sydän."},
+      ]
+    };
+    return c[ch] || [];
+  }
+}
+
+};
+
+,
+
+didakhe: {
+  title:"Didakhe — Kahdentoista apostolin opetus",
+  meta:"Apostolinen isä · n. 50–120 jKr. · Käännetty kreikasta",
+  tags:["Kaste","Eukaristia","Paastoaminen","Seurakuntajärjestys","Eskatologia"],
+  intro:`Didakhe (kreik. 'opetus') on varhaiskristillinen käsikirja, joka löydettiin uudelleen vuonna 1873. Se on todennäköisesti vanhin säilynyt kristillinen liturginen teksti Raamatun ulkopuolella — ajoitettu yleisimmin 50–120 jKr. Teksti koostuu kolmesta osasta: kahden tien eettinen opetus, liturgiset ohjeet (kaste, paasto, eukaristia) ja seurakuntajärjestystä sekä lopun aikoja koskeva jakso.`,
+  chapters:[
+    {num:1,title:"Kaksi tietä — tie elämään",
+    greek:"Ὁδοὶ δύο εἰσί, μία τῆς ζωῆς καὶ μία τοῦ θανάτου...",
+    text:`On kaksi tietä: yksi elämän ja yksi kuoleman — ja näiden kahden tien välillä on suuri ero. Tämä on elämän tie: Ensiksi, rakasta Jumalaa, joka on sinut luonut; toiseksi, rakasta lähimmäistäsi kuin itseäsi; ja kaikki mitä et tahdo tapahtuvan sinulle, älä tee sitä toisellekaan. Tässä on näiden sanojen opetus: Siunatkaa niitä, jotka teitä kiroavat, ja rukoilkaa puolesta niitä, jotka teitä vainoavat, ja paastotkaa niiden puolesta, jotka teitä vainoavat — sillä mitä ansiota teillä on, jos rakastatte niitä, jotka teitä rakastavat? Eivätkö pakanatkin tee samoin?`,
+    note:"Kahden tien opetus esiintyy myös Barnabaan kirjeessä ja on mahdollisesti peräisin juutalaisesta viisausperinteestä."},
+    {num:2,title:"Toinen käsky — älä tapa",
+    text:`Toinen käsky opetuksessa: Älä tapa. Älä tee aviorikosta. Älä turmellu lapsiin. Älä haureile. Älä varasta. Älä harjoita taikuutta. Älä myrkytä. Älä tapa lasta kohdusta eikä syntynyttä. Älä himoitse naapurisi omaisuutta. Älä anna väärää todistusta. Älä solvaa. Älä muista pahaa. Älä ole kahtaalla sydämessäsi tai suussasi — sillä kaksipuolinen kieli on kuoleman ansa. Sinun sanasi älköön olko tyhjä eikä valheellinen. Älä ole ahne, ryöväävä, tekopyhä, ilkeä tai ylpeä. Älä ota pahaa aietta naapurisi vastaan. Älä vihaa ketään ihmistä — vaan neuvo joitakin, rukoile toisten puolesta, rakasta toisia enemmän kuin omaa sieluasi.`,
+    note:""},
+    {num:3,title:"Varoitus pahoista luonteenpiirteistä",
+    text:`Lapseni, pakene kaikenlaista pahaa ja kaikenlaista sen kaltaista. Älä ole vihaan altis, sillä viha johtaa murhaan. Älä ole mustasukkainen eikä riitainen eikä kiivastuvaa, sillä kaikki nämä synnyttävät murhia. Lapseni, älä ole himollinen, sillä himo johtaa haureuden teille. Älä ole säädytön eikä lihallinen, sillä kaikki nämä synnyttävät haureutta. Lapseni, älä katso taivaanmerkkejä, sillä se johtaa epäjumalanpalvelukseen. Ole nöyrä — sillä nöyrät perivät maan. Ole kärsivällinen ja armelias ja vilpitön ja rauhallinen ja hyvä — ja pelkää aina niitä sanoja, joita olet kuullut.`,
+    note:""},
+    {num:4,title:"Erilaisia velvollisuuksia",
+    text:`Lapseni, muista yötä ja päivää sitä, joka puhuu sinulle Jumalan sanaa, ja kunnioita häntä niin kuin Herraa — sillä missä Herruus puhutaan, siellä Herra on. Etsi joka päivä pyhien seuraa, jotta voit levätä heidän sanoissaan. Älä aiheuta hajaannusta, vaan sovita ne, jotka riitelevät. Tuomitse oikein. Älä katso ulkonäköä, kun kohtaat rikkomuksia. Älä ole epäröivä, tuleeko se vai ei. Älä ojenna kättäsi ottamaan ja sulje sitä antamasta. Jos sinulla on jotakin, anna se käsiesi lunastukseksi. Älä kahdu, kun annat — sillä tiedät, kuka on hyvä palkan antaja. Älä torjua tarvitsevaa, vaan jaa kaikkea veljesi kanssa, äläkä sano, että se on sinun — sillä jos te olette osallisia kuolemattomissa, kuinka paljon enemmän katoavaisissa asioissa?`,
+    note:""},
+    {num:5,title:"Kuoleman tie",
+    text:`Tämä on kuoleman tie: Ennen kaikkea se on paha ja täynnä kirousta — murhat, aviorikokset, himot, haureudet, varkaudet, epäjumalanpalvelukset, taikuudet, myrkytykset, ryöstöt, väärät todistukset, tekopyhyys, kahtaisuus sydämessä, petollisuus, ylpeys, pahuus, röyhkeys, ahneus, saastunut puhe, mustasukkaisuus, julkeus, korkeamielisyys, kerskaileva asennoituminen. Niiden, jotka vainoavat hyviä, jotka vihaavat totuutta, rakastavat valhetta, jotka eivät tiedä vanhurskauden palkkaa, jotka eivät liity hyvään eivätkä oikeaan tuomioon, jotka valvovat ei hyvää vaan pahaa — heistä on kaukana lempeys ja kärsivällisyys, jotka rakastavat turhuutta, tavoittelevat palkkaa, eivät armahda köyhää, eivät tee vaivaa kärsivän hyväksi, eivät tunne tekijäänsä, murhaavat lapset, turmelvat Jumalan kuvan, käännyttävät pois tarvitsevat, sortavat ahdistettua, ovat rikkaiden asianajajia, tuomitsevat köyhät laittomasti — he ovat täynnä kaikkea syntiä. Pakene lapseni kaikesta tällaisesta.`,
+    note:""},
+    {num:6,title:"Katekumeenitiedotus",
+    text:`Katso, ettei kukaan johda sinua pois tältä tieltä opetuksesta, sillä hän opettaa sinua Jumalaa vastaan. Jos voit kantaa koko Herran iestä, olet täydellinen; mutta jos et pysty, kanna niin paljon kuin pystyt. Ruuasta: kanna niin paljon kuin pystyt; mutta epäjumalille uhratuista pidä ehdottomasti erossa, sillä se on kuolleiden jumalien palvelemista.`,
+    note:"Tämä on viite sille, että Didakhe oli suunnattu pakanakristityille, joiden oli irrottauduttava entisestä elämästään."},
+    {num:7,title:"Kasteohje",
+    greek:"Περὶ δὲ τοῦ βαπτίσματος, οὕτω βαπτίσατε...",
+    text:`Kastamisesta: Kastakaa näin sanottuna — kun olette ensin opettaneet kaikki nämä asiat, kastakaa Isän ja Pojan ja Pyhän Hengen nimeen juoksevassa vedessä. Mutta jollei juoksevaa vettä ole, kasta muussa vedessä; jollei ole kylmää, niin lämpimässä. Mutta jollei kumpikaan ole käytettävissä, kaada vettä kolmesti päähän Isän ja Pojan ja Pyhän Hengen nimeen. Ennen kastetta kastajan ja kastettavan ja muiden, jotka voivat, tulee paastota — käske kastettavaa paastota yksi tai kaksi päivää etukäteen.`,
+    note:"Tämä on varhaiskristillisyyden tärkein liturginen kasteohjeet. Huomaa: upotus on ensisijainen mutta ei ainoa hyväksytty muoto — löysä käytäntö vallitsi jo varhain."},
+    {num:8,title:"Paastoaminen ja rukous",
+    text:`Älkää paastoako yhdessä tekopyhien kanssa — sillä he paastoavat maanantaisin ja torstaipäivisin. Te paastokaa neljäntenä päivänä ja perjantaina. Älkää myöskään rukoilko niin kuin tekopyhät — vaan rukoilkaa niin kuin Herra käski evankeliumissaan: Isämme, joka olet taivaissa, pyhitetty olkoon sinun nimesi, tulkoon sinun valtakuntasi, tapahtukoon sinun tahtosi niin taivaassa kuin maan päällä. Anna meille tänä päivänä meidän jokapäiväinen leipämme, ja anna meille anteeksi meidän velkamme, niin kuin mekin annamme anteeksi velallistemme, ja älä saata meitä kiusaukseen, vaan päästä meidät pahasta, sillä sinun on voima ja kunnia iankaikkisesti. Rukoilkaa näin kolmesti päivässä.`,
+    note:"Isä meidän -rukous tässä muodossa on todennäköisesti varhaiskristillisen liturgian versio. Doksologia ('sillä sinun on voima...') puuttuu Matteuksen vanhimmista käsikirjoituksista mutta esiintyy jo tässä varhaisessa tekstissä."},
+    {num:9,title:"Eukaristia — kiitosrukous",
+    greek:"Περὶ δὲ τῆς εὐχαριστίας, οὕτως εὐχαριστήσατε...",
+    text:`Eukaristiasta: Kiittäkää näin. Ensin maljasta: Kiitos sinulle, Isämme, Daavidin pyhästä viinipuusta, jonka olet meille ilmoittanut palvelijasi Jeesuksen kautta — sinulle kunnia iankaikkisesti. Sitten murretusta leivästä: Kiitos sinulle, Isämme, elämästä ja tiedosta, jonka olet meille ilmoittanut palvelijasi Jeesuksen kautta — sinulle kunnia iankaikkisesti. Niin kuin tämä murrettu leipä oli hajallaan yli vuorten ja kootuksi tullut tuli yhdeksi — niin kokoontukkoon sinun seurakuntasi maan ääriltä valtakuntaasi — sillä sinun on kunnia ja voima Jeesuksen Kristuksen kautta iankaikkisesti. Mutta älköön kukaan syökö tai juoko teidän eukaristiastanne, paitsi ne, jotka ovat kastetut Herran nimeen — sillä tästä Herra on sanonut: 'Älkää antako pyhää koirille.'`,
+    note:"Yksi vanhimmista eukaristiarukouksista. Huomaa: järjestys on malja ensin, sitten leipä — poikkeuksellinen myöhempään liturgiaan verrattuna. 'Daavidin viinipuu' on messiasviittaus."},
+    {num:10,title:"Eukaristian jälkirukous",
+    text:`Aterian jälkeen kiittäkää näin: Kiitos sinulle, Pyhä Isä, pyhästä nimestäsi, jonka olet asunut sydämiimme, ja tiedosta, uskosta ja kuolemattomuudesta, jonka olet meille ilmoittanut palvelijasi Jeesuksen kautta — sinulle kunnia iankaikkisesti. Sinä, Herra Kaikkivaltias, loit kaiken nimesi tähden ja annoit ruokaa ja juomaa ihmisille nautittavaksi, että he kiittäisivät sinua; mutta meille olet suonut henkistä ruokaa ja juomaa ja iankaikkista elämää palvelijasi kautta. Ennen kaikkea kiitämme sinua, koska olet väkevä — sinulle kunnia iankaikkisesti. Muista, Herra, seurakuntaasi, pelasta se kaikesta pahasta ja tee se täydelliseksi rakkaudessasi, ja kokoa se neljältä tuulelta pyhitetty valtakuntaasi, jonka olet sille valmistanut — sillä sinun on voima ja kunnia iankaikkisesti. Tulkoon armo ja katotkoon tämä maailma! Hoosianna Daavidin Jumalalle! Jos joku on pyhä, tulkoon; jos joku ei ole, tehköön parannuksen. Maranatha. Aamen.`,
+    note:"'Maranatha' on arameaa: 'Herra, tule!' — yksi varhaiskristillisyyden tärkeimmistä huudoista. Esiintyy myös 1. Kor. 16:22."},
+    {num:11,title:"Apostolit ja profeetat",
+    text:`Joka siis tulee opettamaan teille kaikkia näitä edellä mainittuja asioita, ottakaa hänet vastaan. Mutta jos opettaja itse eksyy ja opettaa toista oppia tuhotakseen — älkää kuunnelko häntä; mutta jos hän opettaa lisätäkseen vanhurskautta ja tietoa Herrasta — ottakaa hänet vastaan niin kuin Herra. Apostoleista ja profeetoista: Menetelkää evankeliumin mukaan. Jokainen apostoli, joka tulee teille, ottakaa vastaan niin kuin Herra. Mutta hän ei pysy enemmän kuin yksi päivä; tarvittaessa myös toinen — jos hän viipyy kolme päivää, hän on väärä profeetta. Lähtiessään apostoli saakoon vain niin paljon leipää, että hän pärjää seuraavaan yöpaikkaan — jos hän pyytää rahaa, hän on väärä profeetta.`,
+    note:"Didakhe antaa käytännölliset ohjeet kiertävien opettajien vastaanottamiseen — ongelma oli selvästi todellinen varhaisessa seurakunnassa."},
+    {num:14,title:"Sunnuntain eukaristia",
+    text:`Herran päivänä kokoontuessanne murtakaa leipää ja kiittäkää, kun olette ensin tunnustaneet syntinne, jotta uhrinne olisi puhdas. Jokaisen, jolla on riita toveriaan vastaan, älköön liittykö teidän joukkoonsa ennen kuin he ovat sovittaneet — jottei uhrinne saastuisi. Sillä tästä Herra on sanonut: 'Joka paikassa ja jokaisena aikana uhrataan minulle puhdas uhri, sillä minä olen suuri kuningas — sanoo Herra — ja minun nimeni on ihmeellinen kansojen joukossa.'`,
+    note:"Viittaus Mal. 1:11. Eukaristia ymmärretään täyttymyksenä Malakian profetian uhripalvelukselle."},
+    {num:16,title:"Valppaus viimeisten aikojen edellä",
+    text:`Valvokaa elämänne puolesta — älkö sammuttako lamppujanne eikä vyön olkoon irti — vaan olkaa valmiit, sillä te ette tiedä, millä hetkellä Herranne tulee. Kokoontuessanne usein etsikää sitä, mikä on sielujenne hyväksi — sillä ei koko uskonne aika hyödytä teitä, jollette ole täydellisiä viime hetkeen asti. Sillä viimeisinä päivinä väärät profeetat ja turmeluksen tekijät lisääntyvät, ja lampaat muuttuvat susiksi ja rakkaus muuttuu vihaksi. Kun nimittäin sääntöjenvastaisuus kasvaa, ihmiset vihaavat toisiaan ja vainoavat toisiaan ja luovuttavat toisiaan — ja silloin maailman pettäjä ilmestyy Jumalan Pojan varjossa ja tekee merkkejä ja ihmeitä, ja maa luovutetaan hänen käsiinsä ja hän tekee sellaisia häväistyksiä, joita ei ole ollut maailman alusta. Silloin ihmiskunta joutuu tulikokeen ja moni kompastuu ja häviää — mutta jotka pysyvät uskossaan, pelastuvat kirouksen alaisena. Ja silloin ilmestyvät totuuden merkit: Ensiksi taivaan aukeamisen merkki, sitten kuulemisen äänen merkki, sitten kolmanneksi kuolleiden ylösnousemus — ei kaikkien, mutta niin kuin sanottu on: 'Herra tulee ja kaikki pyhät hänen kanssaan.' Silloin maailma näkee Herran tulevan taivaan pilvissä.`,
+    note:"Apokalyptinen päätösjakso — Didakhe huipentuu Herran paluun odotukseen. 'Maailman pettäjä' on varhainen antikristityn käsite."},
+  ]
+},
+
+klemens1: {
+  title:"Ensimmäinen Klemensin kirje",
+  meta:"Klemens Roomalainen · n. 96 jKr. · Käännetty kreikasta",
+  tags:["Seurakunnan järjestys","Nöyryys","Rakkaus","Kirkon ykseys"],
+  intro:`Ensimmäinen Klemensin kirje on Rooman seurakunnan kirje Korintin seurakunnalle, kirjoitettu todennäköisesti n. 96 jKr. keisari Domitianuksen vainon jälkeen. Se on ensimmäinen säilynyt kristillinen kirje Raamatun ulkopuolella ja keskeinen todiste varhaiskirkon auktoriteettirakenteesta. Korintissa oli tapahtunut kapina, jossa seurakunta oli syrjäyttänyt lainmukaiset vanhimmansa. Klemens kirjoittaa nimettömästi Rooman seurakunnan puolesta kehottaen palautumaan järjestykseen, nöyryyteen ja sovintoon.`,
+  chapters:[
+    {num:1,title:"Johdanto — anteeksipyyntö myöhästymisestä",
+    text:`Rooman seurakunnan vierasmatkalainen Korintin Jumalassa pyhitetylle seurakunnalle, kutsutuille ja pyhitetyille Jeesuksen Kristuksen tahdosta: armo ja rauha kaikkivaltiaalta Jumalalta Jeesuksen Kristuksen kautta olkoot teidän. Äkilliset ja peräkkäiset onnettomuudet ja tapaturmat, jotka ovat meidän päällemme tulleet, ovat mielestämme hidastaneet huomiomme kääntymistä teidän puoleenne, rakkaat, koskien niitä riitoja ja jakautumisia, jotka ovat vieraita ja poikkeavia Jumalan valituille — niitä muutamia röyhkeitä ja ylenkatseellisia, jotka ovat sytyttäneet sen itsepäisen ja laittoman kilpailun, joka saattoi teidän kunnioitettavan, kuuluisan ja kaikille ihmisille rakastettavan nimen häpeään.`,
+    note:"Viittaus 'äkillisiin onnettomuuksiin' tarkoittaa todennäköisesti Domitianuksen vainoa (81–96 jKr.)."},
+    {num:13,title:"Nöyryyden ylistys",
+    text:`Olkaamme siis nöyriä, veljet, heittäen pois kaiken turhamaisuuden ja ylpeyden ja tyhmyyden ja vihan, ja tehkäämme se, mikä on kirjoitettu. Sillä Pyhä Henki sanoo: 'Älköön viisas kerskako viisaudestaan, älköön väkevä kerskako väkevyydestään, älköön rikas kerskako rikkaudestaan — vaan hän, joka kerskailee, kerskailkoon siitä, että hän ymmärtää ja tuntee Herran ja tekee oikeutta ja vanhurskautta.' Varsinkin muistakaa Herran Jeesuksen sanat, jotka hän puhui opettaessaan lempeyden ja pitkämielisyyden puolesta: 'Armahtakaa, jotta teille armahdettaisiin. Antakaa anteeksi, jotta teille annettaisiin anteeksi. Niin kuin te teette, niin teille tehdään. Niin kuin te annatte, niin teille annetaan. Niin kuin te tuomitsette, niin teidät tuomitaan. Niin kuin te olette hyviä, niin teille on hyvää.'`,
+    note:"Klemens siteeraa Jeesuksen sanoja muodossa, joka poikkeaa Matteuksen ja Luukkaan evankeliumeista — todiste suullisesta traditiosta."},
+    {num:42,title:"Apostolinen suksessio",
+    text:`Apostolit saivat meille evankeliumin Herralta Jeesukselta Kristukselta, ja Jeesus Kristus lähetettiin Jumalalta. Kristus siis on Jumalasta ja apostolit Kristuksesta — molemmat tulivat siis järjestyksessä Jumalan tahdosta. He siis ottivat vastaan ohjeet, vahvistettiin ylösnousemuksesta Herramme Jeesuksen Kristuksen kautta, ja täynnä uskoa Jumalan sanasta he lähtivät, julistaen ilosanomaa, että Jumalan valtakunta on tulossa. He saarnasivaT kyliltä ja kaupungeista, ja asettivat esikoisensa — tutkittuaan Hengen kautta — piispoiksi ja diakoneiksi niille, jotka uskoivat.`,
+    note:"Yksi varhaiskristillisyyden tärkeimmistä teksteistä apostolisesta suksessiosta — ketjusta Jumalasta Kristuksen kautta apostoleihin ja edelleen piispoihin."},
+    {num:49,title:"Rakkauden ylistys",
+    text:`Antakoon hänelle, jolla on rakkaus Kristuksessa, pitää hänen käskynsä. Kuka pystyy kuvailemaan rakkauden yhdistävää voimaa? Kuka pystyy ilmaisemaan sen suuruuden kauneutta? Rakkauden korkeus on sanomaton. Rakkaus yhdistää meidät Jumalaan; rakkaus peittää syntien joukot; rakkaus kestää kaikki, on kärsivällinen kaikessa. Rakkaudessa ei ole mitään alhaista, mitään ylpeää. Rakkaus ei aiheuta hajaannusta, rakkaus ei kapinoi, rakkaus tekee kaikki yhteisymmärryksessä. Rakkaudessa kaikki Jumalan valitut ovat täydellistyneet; ilman rakkautta ei mikään ole Jumalalle otollista. Rakkaudessa otti Herra meidät luokseen; rakkauden tähden Jumalan Poika antoi verensä meille puolestamme — Herramme Jeesuksen Kristuksen liha hänen lihaksemme, ja hänen sielunsa meidän sielujemme puolesta.`,
+    note:"Klemens kirjoittaa ennen Paavalia — 1. Kor. 13 on todennäköisesti tämän tekstin taustalla. Rakkauden ylistys on toisistaan riippumaton traditio."},
+    {num:59,title:"Suuri rukous",
+    text:`Mutta jos jotkut eivät tottele sitä, mitä hän meille on Kristuksen kautta sanonut, tietäkööt he, että he saattavat itsensä ei vähäiseen rikkomukseen ja vaaraan. Me puolestamme emme syyllisty tähän syntiin, vaan pyydämme ja rukoilemme hartaasti, että Kaikkivaltias Jumala pitäisi jokaisen sielun laskettuna valituiksi kokonaan luvuissaan ympäri maailmaa hänen rakkaassa Pojassaan Jeesuksessa Kristuksessa, jonka kautta hän on kutsunut meidät pimeydestä valoon, tietämättömyydestä hänen nimensä tuntemiseen suuruuteen.`,
+    note:"Suuri liturginen rukous (luvut 59–61) on yksi vanhimmista säilyneistä kristillisistä rukouksista — sen rakenne on lähellä myöhempää eukaristista rukousta."},
+  ]
+},
+
+klemens2: {
+  title:"Toinen Klemensin kirje",
+  meta:"Klemens Roomalainen (attr.) · n. 100–150 jKr. · Käännetty kreikasta",
+  tags:["Parannuksenteko","Liha ja henki","Valtakunnan odotus","Maailman halveksiminen"],
+  intro:`Niin kutsuttu 'Toinen Klemensin kirje' ei todennäköisesti ole Klemensin kirjoittama — se on pikemminkin varhainen kristillinen saarna, kenties 100–150 jKr. ajalta. Se on vanhin täydellinen säilynyt kristillinen saarna Raamatun ulkopuolella. Saarna kehottaa kuulijoitaan parannukseen, maailman halveksimiseen ja Jumalan valtakunnan odottamiseen.`,
+  chapters:[
+    {num:1,title:"Kristuksen kunnioittaminen",
+    text:`Veljet, meidän täytyy ajatella Jeesuksesta Kristuksesta niin kuin Jumalasta, niin kuin elävien ja kuolleiden tuomarista — eikä meidän pidä ajatella pieniä asioita pelastuksestamme. Sillä jos ajattelemme hänestä pieniä asioita, toivomme myös saavamme vain pieniä asioita. Ja ne, jotka kuuntelevat ikään kuin pieniä asioita, tekevät syntiä, emmekä me tiedä, mistä me olemme kutsutut, keneltä ja mihin, ja kuinka paljon Jeesus Kristus kesti kärsiä meidän tähtämme. Millainen palkkio siis maksemme hänelle takaisin — tai mitä hedelmää tuotamme, joka vastaa hänen antamaansa?`,
+    note:""},
+    {num:2,title:"Kirkko oli olemassa ennen auringon luomista",
+    text:`Lisäksi sanon veljet: tehkää parannus, sillä tiedätte, että 'Herran päivä tulee niin kuin varas yöllä', ja silloin ei ole aika tehdä parannusta eikä tunnustaa syntejämme. Luvultaan nuo, jotka ovat kadotetut, ovat suuremmat kuin ne, jotka pelastuvat — ja ne niiden joukosta, jotka kutsuttiin, on vähemmän pelastettuja kuin katoavia. Sillä evankeliumi sanoo: 'Monet ovat kutsutut, mutta harvat valitut.'`,
+    note:""},
+    {num:8,title:"Parannuksen kiireellisyys",
+    text:`Tekekäämme siis parannus, niin kauan kuin me vielä olemme maan päällä — sillä olemme savea käsissä käsityöläisen. Niin kuin nimittäin savenmestari, jos tekee astian ja se vääntyy tai halkeaa hänen käsissään, muovaa sen uudelleen — mutta jos hän on jo laittanut sen uuniin, ei hän enää voi korjata sitä — niin myös me: niin kauan kuin me olemme tässä maailmassa, tehkäämme parannus koko sydämestämme siitä pahasta, mitä olemme tehneet lihassa, jotta Herra pelastaisi meidät, niin kauan kuin meillä on vielä aikaa parannukseen.`,
+    note:"Savenmestari-vertaus on voimakas — ihminen on muovattavissa tässä elämässä, ei kuoleman jälkeen."},
+    {num:14,title:"Kirkko hengellisenä luomuksena",
+    text:`Niinpä, veljet, jos me teemme Isän tahdon ja pidämme lihan puhtaana ja noudatamme Herran käskyjä, saamme iankaikkisen elämän. Sillä Herra sanoo evankeliumissa: 'Jos ette pidä pientä suurena, ette saa suurta.' Sillä minä sanon teille: se, joka on uskollinen vähässä, on uskollinen myös paljossa. Tämä siis on tarkoituksena: pitäkää liha puhtaana ja Herran sinetti tahrattomana, jotta saisimme iankaikkisen elämän.`,
+    note:""},
+  ]
+},
+
+ignatios_room: {
+  title:"Kirje roomalaisille",
+  meta:"Ignatios Antiokialainen · n. 35–108 jKr. · Käännetty kreikasta",
+  tags:["Marttyyrius","Jumalan vehnä","Vapaaehtoinen kuolema","Kristuksen seuraaminen"],
+  intro:`Kirje roomalaisille on Ignatioksen kirjeistä poikkeuksellisin — se ei käsittele seurakunnallisia kysymyksiä vaan on puhdas marttyyripyynnön kirje. Ignatios kirjoittaa Rooman seurakunnalle matkalla kuolemantuomiota kohti ja pyytää heitä olemaan yrittämättä vapautustaan. Hän haluaa kuolla Kristuksen tähden villipetojen suussa — tämä on hänen vapautuksensa, ei este sille.`,
+  chapters:[
+    {num:1,title:"Tervehdys Rooman seurakunnalle",
+    text:`Ignatios, jota myös kutsutaan Jumalan kantajaksi, seurakunnalle, joka on saanut armon suurimman Jumalan Isän ja hänen ainokaisen Poikansa Jeesuksen Kristuksen kautta, seurakunnalle, joka on rakastettu ja valistunut sen tahdosta, joka on tahtonut kaikki asiat, jotka ovat rakkauden mukaan, ja täynnä uskoa Jeesuksessa Kristuksessa, joka on meidän Isämme tahdosta kaikkien johtaja — seurakunnalle, joka on asetettu rakkaudessa johtoon, Jumalalle arvoisan, kiitettävän, ylistettävän, menestyksellisen, puhtaan, ensimmäisen rakkaudessa, Kristukselle lain ensimmäisen, isä-kaupungin Rooman: Rauha sydämellisessä terveyden toivomuksessa Jeesuksen Kristuksen, meidän Jumalamme, kautta.`,
+    note:"Johdanto on poikkeuksellinen — Ignatios ylistää Rooman seurakuntaa enemmän kuin mitään muuta. Monet tutkijat näkevät tässä viitteen Rooman seurakunnan erityisasemaan jo 100-luvun alussa."},
+    {num:2,title:"Älkää estäkö minua",
+    text:`Sillä pelkään teidän rakkauttanne, ettei se vahingoita minua. Teille on helppo tehdä mitä haluatte — mutta minulle on vaikeaa päästä Jumalaan, jollei te säästätte minua. En halua, että te miellyttäisitte ihmisiä, vaan mieliellyttäkää Jumalaa, niin kuin tekin teette. Sillä en koskaan saa sellaista tilaisuutta päästä Jumalaan — ettekä te, jos vain pidätte hiljaa, saa parempaa tekoa kuin tämä. Sillä jos pidätte hiljaa minusta, olen Jumalan sana; mutta jos rakastatte minun lihaani, olen taas vain ääni.`,
+    note:"Ignatios pelkää, että Rooman seurakunta käyttäisi vaikutusvaltaansa vapauttaakseen hänet. Hän pyytää heitä jättämään hänet rauhaan."},
+    {num:4,title:"Jumalan vehnä",
+    text:`En käske teille niin kuin Pietari ja Paavali käskivät — he olivat apostoleja, minä olen tuomittu; he olivat vapaat, minä olen vielä orja tähän päivään asti. Mutta jos kärsin, olen Jeesuksen Kristuksen vapautettu ja noussen Kristuksessa vapaaksi. Nyt opin kahlittuna haluamaan mitään. Syyriasta Roomaan, maalla ja merellä, yöllä ja päivällä taistelen petojen kanssa, sidottuna kymmenen leopardin — sotilaiden — kanssa, jotka pahentuvat hyvillä teoilla. Heidän pahuutensa on minulle parempi koulu — mutta en siksi ole vanhurskas. Voisinpa iloita niistä pedoista, jotka ovat valmiina minulle. Toivon löytäväni heidät nopeina. Rukoilen, että he osoittautuvat nopeiksi. Liputan heille syötiksi — syökööt minut täydellisesti. Kun olen poissa maailmasta, löydän Jeesuksen Kristuksen. Sallikaa minun jäljitellä minun kärsivän Jumalani kärsimystä.`,
+    note:"'Sotilaita leopardeja' — Ignatios kuvaa vanginvartijansa sotilaat raa'asti, mutta ilman kaunaa. Asenne on täysin erilainen kuin koston halu."},
+    {num:5,title:"Vapaaehtoinen kuolema",
+    text:`Minä kirjoitan kaikille kirkoille ja ilmoitan kaikille, että kuolen vapaaehtoisesti Jumalan puolesta, jolleette estä minua. Pyydän teitä olemaan osoittamatta minulle sopimatonta hyväntahtoisuutta. Antakaa minun olla petojen ruoka, joiden kautta voin päästä Jumalan luo. Olen Jumalan vehnää ja minulle jauhetaan petojen hampain, jotta minut löydettäisiin Kristuksen puhtaana leipänä. Pikemminkin houkutelkaa petoja, jotta niistä tulisi minun hautaukseni eivätkä ne jättäisi mitään ruumiistani jäljelle, jottei minun kuoltuani tulisi taakaksi kenellekään. Silloin olen todellisesti Jeesuksen Kristuksen opetuslapsi, kun maailma ei enää näe edes ruumistani. Rukoilkaa Herraa puolestani, jotta näiden välineiden kautta olisin Jumalan uhri.`,
+    note:"'Jumalan vehnä' on Ignatioksen kuuluisin metafora — hänen kehonsa jauhetaan petojen hampain kuin jyvä jauhaantuu, ja tuloksena on Kristuksen puhdas leipä."},
+    {num:6,title:"Kiusattu elämällä",
+    text:`En halua enää elää ihmisten elämää — enkä haluakaan. Rukoilkaa vain Kristusta puolestani, jotta Jumalan välineiden kautta tulisin uhriksi. En käske teille niin kuin Pietari ja Paavali — he olivat vapaita. Mutta minä olen vielä orja. Jos kuitenkin kärsin, olen Jeesuksen Kristuksen vapautettu ja noussen Kristuksessa vapaamieheksi. Nyt opin kahlittuna haluamaan mitään. Nyt alusta alkaen olen oppilas — ja ei ole minua vastaan mitään näkyvistä tai näkymättömistä asioista, haluta vain löytää Kristus. Tuli, risti, villipedot, repiminen, halkaiseminen, luiden irrottaminen, jäsenten hakkaaminen, koko ruumiin murskaaminen — antakaa kaiken tämän tulla minulle, kunhan vain pääsen Jeesuksen Kristuksen luo.`,
+    note:"Yksi kristillisen kirjallisuuden rohkeimmista marttyyritunnustuksista. Ignatios ei glorifioi kärsimystä sinänsä — hän haluaa päästä Kristukseen, ja kuolema on tie sinne."},
+    {num:7,title:"Elävä vesi sisälläni",
+    text:`Hyöty minulle ei ole maailman nautinnoista eikä tämän aikakauden valtakunnista. On parempi minulle kuolla Jeesuksen Kristuksen puolesta kuin hallita maan ääriä. Häntä etsin, joka kuoli meidän puolestamme; häntä tahdon, joka nousi meille. Syntymäni hetki on lähestymässä. Anteeksi, veljet; älkää estäkö minua elämästä — älkää tahtoko kuolemaani. Ei ankkuroi sitä, joka tahtoo kuulua Jumalalle — älkää lahjottako maailman asioilla sitä, joka tahtoo Kristusta. Sallikaa minun saada puhdas valo — kun olen perillä, olen ihminen. Sallikaa minun jäljitellä kärsivän Jumalani kärsimystä. Joka kantaa Häntä sisällään, ymmärtää, mitä minä haluan, ja myötätuntee minua tietäen, millaiset esteet ovat minua sitomassa.`,
+    note:"'Elävä vesi sisälläni' — viittaus Joh. 4:14. Ignatios kokee jo sisällään uuden elämän, joka tempaa hänet pois maailmasta."},
+  ]
+},
+
+ignatios_fil: {
+  title:"Kirje filadelfilaisille",
+  meta:"Ignatios Antiokialainen · n. 35–108 jKr. · Käännetty kreikasta",
+  tags:["Seurakunnan ykseys","Juutalaisuus","Evankeliumi","Piispa"],
+  intro:`Kirje filadelfilaisille on kirjoitettu Filadelfian seurakunnalle Lyydiassa (nyk. Alaşehir, Turkki). Ignatios oli käynyt siellä henkilökohtaisesti matkallaan ja kohdannut siellä ilmeisesti juutalaisuuteen vetäviä opettajia — ehkä juutalaiskristittyjä, jotka korostivat vanhan liiton jatkuvuutta evankeliumin kustannuksella. Kirje on Ignatioksen selkein teksti evankeliumin ja Kirjoitusten suhteesta.`,
+  chapters:[
+    {num:1,title:"Piispa — Jumalan lahja",
+    text:`Minä olen todistanut, että piispanne on saanut palvelun, joka koskee koko yhteisöä, ei itsestään eikä ihmisiltä, eikä turhamaisuuden tähden, vaan Jumalan rakkauden ja Jeesuksen Kristuksen rakkauden kautta — joista olen ihastunut hänen lempeyteensä, joka hiljaisuudessaan on voimakas enemmän kuin ne, jotka puhuvat turhia. Sillä hän on sovussa käskyjen kanssa niin kuin kithara kielten kanssa. Siksi sieluni siunaa hänen jumalallisen mielensä — hyväksi ja täydelliseksi havainneena ja täynnä vakautta ja rauhaa — epäraivon täyttymyksessä, elävässä Jumalassa.`,
+    note:""},
+    {num:3,title:"Ykseys piispan kanssa",
+    text:`Pitäkää siitä loitolla kaikki hajaannukset, joiden ensimmäisenä Jumalan valtakunta ei periydy. Sillä sanottu on: 'Herra vastustaa ylpeitä.' Kiirehtikää siis ykseyteen Jumalan kanssa ja piispan alla. Ja te, jotka olette suurimmat, olkaa pienimpien lailla. Ylimmäisyyden oppiminen on toinen: miten oppii nöyryyden ja Jumalan pelkoa ja rakkautta lähimmäiseen.`,
+    note:""},
+    {num:6,title:"Juutalaisuus ja evankeliumi",
+    text:`Jos joku opettaa teille juutalaisuutta, älkää kuunnelko häntä. Sillä on parempi kuulla ympärileikkauksesta mieheltä, joka on kristitty, kuin kristittyältä joka on juutalainen. Jos kumpikin ei puhu Jeesuksesta Kristuksesta, he ovat minulle haudan pylväinä, joissa on vain ihmisten nimiä kirjoitettuna. Pakene siis pahat harhat-opettajat, jotka yhdistävät Jeesusta Kristusta harhaopilliseen paisutteluun — lian yhdistäminen mehuun — joka turmelee, eikä voi olla hyvää.`,
+    note:"Ignatios ei hylkää Vanhaa testamenttia — hän hylkää opetuksen, joka asettaa juutalaiset käytännöt evankeliumin edelle tai rinnalle."},
+    {num:8,title:"Evankeliumi on Kirjoitusten täyttymys",
+    text:`Mutta minulle ovat arkistot Jeesus Kristus, loukkaamattomat arkistot hänen ristinsä, kuolemansa ja ylösnousemuksensa ja uskon hänen kauttaan — joissa tahdon Jumalan vanhurskautumisessa oikeudenvanhurskautua rukouksessanne. Papit ovat hyviä — mutta parempi on ylipappi, jolle on uskottu pyhä pyhien tila, joka yksin on uskonut Jumalan salaisuudet. Hän on Isän ovi, jonka kautta Aabraham, Iisak ja Jaakob ja profeetat ja apostolit ja kirkko menee sisään. Kaikki nämä ovat Jumalan ykseyteen. Evankeliumi on kuitenkin erinomainen: tuleva Vapahtaja, hänen kärsimyksensä ja ylösnousemisensa. Rakkaat profeetat antoivat evankeliumin ennusteena — mutta evankeliumi on päätös kuolemattomuudesta.`,
+    note:"Yksi Ignatioksen tärkeimmistä lausumista: Vanhan testamentin profeetat ennustivat, evankeliumi täyttää. Kristus avaa Kirjoitukset, ei Kirjoitukset Kristusta."},
+    {num:9,title:"Kristittyjen papit",
+    text:`Piispat, jotka on asetettu maan ääriin, ovat Jeesuksen Kristuksen tahdossa. Siksi on hyvä ja sopivaa — niin kuin te jo teette — teitä, jotka olette tottelevaisiksi piispalle, ei kuin ihmisen alaiseksi vaan kuin Jumalan Isän alaiseksi, niin kuin Herran alaiseksi, palvelkaa piispaanne, presbyteeriä ja diakoneja. Antakaa Jumalan tehdä teidät kuuliaisiksi Jeesuksessa Kristuksessa ja kaikessa, minkä te teette lihassa ja hengessä. Siunattu on se, joka kestää — suurin on se, joka on kuollut Jumalan tähden.`,
+    note:""},
+  ]
+},
+
+};  // texts-objekti päättyy
+
+// ── HAKUINDEKSI ───────────────────────────────────────────────────────────────
+
+const searchIndex = [
+  {src:'Raamattu · Johanneksen evankeliumi',cat:'raamattu',book:'Johanneksen evankeliumi',title:'Joh. 1:1–5',text:'Alussa oli Sana, ja Sana oli Jumalan tykönä, ja Jumala oli Sana. Hänessä oli elämä, ja elämä oli ihmisten valkeus.',action:()=>showChapter('joh_ev',1)},
+  {src:'Raamattu · Johanneksen evankeliumi',cat:'raamattu',book:'Johanneksen evankeliumi',title:'Joh. 1:14',text:'Ja Sana tuli lihaksi ja asui meidän keskellämme, täynnä armoa ja totuutta.',action:()=>showChapter('joh_ev',1)},
+  {src:'Raamattu · Johanneksen evankeliumi',cat:'raamattu',book:'Johanneksen evankeliumi',title:'Joh. 3:16–17',text:'Sillä niin on Jumala maailmaa rakastanut, että hän antoi ainokaisen Poikansa, ettei yksikään, joka häneen uskoo, hukkuisi.',action:()=>showChapter('joh_ev',3)},
+  {src:'Ignatios Antiokialainen · Kirje efesolaisille',cat:'isaet',person:'Ignatios Antiokialainen',title:'Ef. 7.2 — Yksi lääkäri',text:'On vain yksi lääkäri: lihallinen ja hengellinen, syntynyt ja syntymätön, lihaksi Jumalassa tullut, todellisessa kuolemassa oleva todellinen elämä.',action:()=>showWork('ignatios_ef')},
+  {src:'Ignatios Antiokialainen · Kirje efesolaisille',cat:'isaet',person:'Ignatios Antiokialainen',title:'Ef. 10 — Viholliset',text:'Rukoilkaa myös muiden ihmisten puolesta — sillä heille on toivoa parannukseen. Heidän vihan edessä olkaa lempeät.',action:()=>showWork('ignatios_ef')},
+  {src:'Ignatios Antiokialainen · Kirje efesolaisille',cat:'isaet',person:'Ignatios Antiokialainen',title:'Ef. 15 — Hiljaisuuden voima',text:'Hän, joka todella omistaa Jeesuksen Kristuksen sanan, kuulee myös hänen hiljaisuutensa.',action:()=>showWork('ignatios_ef')},
+  {src:'Ignatios Antiokialainen · Kirje efesolaisille',cat:'isaet',person:'Ignatios Antiokialainen',title:'Ef. 19 — Kolme salaisuutta',text:'Marian neitsyys, hänen synnytyksensä ja Herramme kuolema — kolme huutavaa salaisuutta, jotka tehtiin Jumalan hiljaisuudessa.',action:()=>showWork('ignatios_ef')},
+  {src:'Didakhe',cat:'isaet',person:'Didakhe',title:'Did. 7 — Kasteohje',text:'Kastakaa Isän ja Pojan ja Pyhän Hengen nimeen juoksevassa vedessä.',action:()=>showWork('didakhe')},
+  {src:'Didakhe',cat:'isaet',person:'Didakhe',title:'Did. 9 — Eukaristia',text:'Kiitos sinulle, Isämme, Daavidin pyhästä viinipuusta, jonka olet meille ilmoittanut palvelijasi Jeesuksen kautta.',action:()=>showWork('didakhe')},
+  {src:'Klemens Roomalainen · 1. Klemensin kirje',cat:'isaet',person:'Klemens Roomalainen',title:'1. Klem. 49 — Rakkauden ylistys',text:'Rakkaus yhdistää meidät Jumalaan; rakkaus peittää syntien joukot; rakkaus kestää kaikki.',action:()=>showWork('klemens1')},
+  {src:'Klemens Roomalainen · 1. Klemensin kirje',cat:'isaet',person:'Klemens Roomalainen',title:'1. Klem. 42 — Apostolinen suksessio',text:'Apostolit saivat meille evankeliumin Herralta Jeesukselta Kristukselta, ja Jeesus Kristus lähetettiin Jumalalta.',action:()=>showWork('klemens1')},
+  {src:'Ignatios Antiokialainen · Kirje roomalaisille',cat:'isaet',person:'Ignatios Antiokialainen',title:'Room. 5 — Jumalan vehnä',text:'Olen Jumalan vehnää ja minulle jauhetaan petojen hampain, jotta minut löydettäisiin Kristuksen puhtaana leipänä.',action:()=>showWork('ignatios_room')},
+  {src:'Ignatios Antiokialainen · Kirje filadelfilaisille',cat:'isaet',person:'Ignatios Antiokialainen',title:'Fil. 8 — Evankeliumi täyttää Kirjoitukset',text:'Minulle ovat arkistot Jeesus Kristus — loukkaamattomat arkistot hänen ristinsä, kuolemansa ja ylösnousemuksensa.',action:()=>showWork('ignatios_fil')},
+];
+
+// ── UI ────────────────────────────────────────────────────────────────────────
+
+const chips = {raamattu:true, isaet:true, ref:true};
+let currentTab = 'raamattu';
+
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderSidebar();
+  setContent(`<div class="placeholder">Valitse teksti vasemmalta</div>`);
+}
+
+function renderSidebar() {
+  const sb = document.getElementById('sidebar');
+  if (currentTab === 'raamattu') {
+    sb.innerHTML = raamattuGroups.map(g=>`<div class="group-title">${g.g}</div>${g.books.map(b=>`<button class="list-item" onclick="openBook(this,'${b.replace(/'/g,"\\'")}')">${b}</button>`).join('')}`).join('');
+  } else if (currentTab === 'isaet') {
+    sb.innerHTML = isaetGroups.map(g=>`<div class="group-title">${g.g}</div>${g.people.map(p=>`<button class="list-item" onclick="openPerson(this,'${p.name.replace(/'/g,"\\'")}')">${p.name}</button>`).join('')}`).join('');
+  } else {
+    sb.innerHTML = refGroups.map(g=>`<div class="group-title">${g.g}</div>${g.people.map(p=>`<button class="list-item" onclick="openPerson(this,'${p.name.replace(/'/g,"\\'")}')">${p.name}</button>`).join('')}`).join('');
+  }
+}
+
+function setActive(el) { document.querySelectorAll('.list-item').forEach(i=>i.classList.remove('active')); if(el)el.classList.add('active'); }
+function setContent(html) { document.getElementById('content').innerHTML = html; document.getElementById('content').scrollTop = 0; }
+
+// Kirjakoodi-kartta funet.fi URL:ia varten
+const bookCodes = {
+  "Matteuksen evankeliumi":   {code:"Matt", chapters:28, cat:"UT"},
+  "Markuksen evankeliumi":    {code:"Mark", chapters:16, cat:"UT"},
+  "Luukkaan evankeliumi":     {code:"Luuk", chapters:24, cat:"UT"},
+  "Johanneksen evankeliumi":  {code:"Joh",  chapters:21, cat:"UT"},
+  "Apostolien teot":          {code:"Ap.t", chapters:28, cat:"UT"},
+  "Roomalaiskirje":           {code:"Room", chapters:16, cat:"UT"},
+  "1. Korinttolaiskirje":     {code:"1Kor", chapters:16, cat:"UT"},
+  "2. Korinttolaiskirje":     {code:"2Kor", chapters:13, cat:"UT"},
+  "Galatalaiskirje":          {code:"Gal",  chapters:6,  cat:"UT"},
+  "Efesolaiskirje":           {code:"Ef",   chapters:6,  cat:"UT"},
+  "Filippiläiskirje":         {code:"Fil",  chapters:4,  cat:"UT"},
+  "Kolossalaiskirje":         {code:"Kol",  chapters:4,  cat:"UT"},
+  "1. Tessalonikalaiskirje":  {code:"1Tess",chapters:5,  cat:"UT"},
+  "2. Tessalonikalaiskirje":  {code:"2Tess",chapters:3,  cat:"UT"},
+  "1. Timoteuskirje":         {code:"1Tim", chapters:6,  cat:"UT"},
+  "2. Timoteuskirje":         {code:"2Tim", chapters:4,  cat:"UT"},
+  "Tituskirje":               {code:"Tit",  chapters:3,  cat:"UT"},
+  "Filemonin kirje":          {code:"Filem",chapters:1,  cat:"UT"},
+  "Heprealaiskirje":          {code:"Hebr", chapters:13, cat:"UT"},
+  "Jaakobin kirje":           {code:"Jaak", chapters:5,  cat:"UT"},
+  "1. Pietarin kirje":        {code:"1Piet",chapters:5,  cat:"UT"},
+  "2. Pietarin kirje":        {code:"2Piet",chapters:3,  cat:"UT"},
+  "1. Johanneksen kirje":     {code:"1Joh", chapters:5,  cat:"UT"},
+  "2. Johanneksen kirje":     {code:"2Joh", chapters:1,  cat:"UT"},
+  "3. Johanneksen kirje":     {code:"3Joh", chapters:1,  cat:"UT"},
+  "Juudaksen kirje":          {code:"Juud", chapters:1,  cat:"UT"},
+  "Johanneksen ilmestys":     {code:"Ilm",  chapters:22, cat:"UT"},
+  // VT — lisätään myöhemmin
+  "1. Mooseksen kirja":       {code:"1Moos",chapters:50, cat:"VT"},
+  "2. Mooseksen kirja":       {code:"2Moos",chapters:40, cat:"VT"},
+  "3. Mooseksen kirja":       {code:"3Moos",chapters:27, cat:"VT"},
+  "4. Mooseksen kirja":       {code:"4Moos",chapters:36, cat:"VT"},
+  "5. Mooseksen kirja":       {code:"5Moos",chapters:34, cat:"VT"},
+  "Psalmit":                  {code:"Ps",   chapters:150,cat:"VT"},
+  "Sananlaskut":              {code:"San",  chapters:31, cat:"VT"},
+  "Jesajan kirja":            {code:"Jes",  chapters:66, cat:"VT"},
+  "Roomalaiskirje":           {code:"Room", chapters:16, cat:"UT"},
+};
+
+// Välimuisti haetuille luvuille
+const chapterCache = {};
+
+async function fetchChapter(book, ch) {
+  const key = `${book}__${ch}`;
+  if (chapterCache[key]) return chapterCache[key];
+  // Tarkista localStorage-välimuisti
+  try {
+    const cached = localStorage.getItem('bible_' + key);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      chapterCache[key] = parsed;
+      return parsed;
+    }
+  } catch(e) {}
+  const info = bookCodes[book];
+  if (!info) return null;
+  const targetUrl = `https://www.nic.funet.fi/pub/doc/bible/finnish/1933,38/${info.code}.${ch}.html`;
+  const urls = [
+    targetUrl,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+    `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+  ];
+  for (const url of urls) {
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) continue;
+      const html = await resp.text();
+      const lines = html.replace(/<[^>]+>/g,'').split('\n');
+      const verses = {};
+      for (const line of lines) {
+        const m = line.trim().match(/^(\d+)\.(.*)/);
+        if (m && m[2].trim()) verses[parseInt(m[1])] = m[2].trim();
+      }
+      if (Object.keys(verses).length > 0) {
+        chapterCache[key] = verses;
+        // Tallennetaan localStorage:iin tulevia kertoja varten
+        try { localStorage.setItem('bible_' + key, JSON.stringify(verses)); } catch(e) {}
+        return verses;
+      }
+    } catch(e) { continue; }
+  }
+  return null;
+}
+
+function renderVerses(verses, book, ch) {
+  if (!verses || Object.keys(verses).length === 0) {
+    return `<p style="color:var(--text3);font-style:italic">Tekstiä ei voitu ladata. Tarkista internet-yhteys.</p>`;
+  }
+  return Object.entries(verses).map(([n,t])=>
+    `<div class="verse-block"><span class="vnum">${n}</span>${t}</div>`
+  ).join('');
+}
+
+function openBook(el, book) {
+  setActive(el);
+  const info = bookCodes[book];
+  if (!info) {
+    setContent(`<h2 class="content-title">${book}</h2><div class="content-meta">Raamattu · KR-1938</div><p style="color:var(--text3);font-style:italic;margin-top:20px">Teksti lisätään pian.</p>`);
+    return;
+  }
+  const btns = Array.from({length:info.chapters},(_,i)=>`<button class="chapter-btn" onclick="openChapter('${book.replace(/'/g,"\\'")}',${i+1})">Luku ${i+1}</button>`).join('');
+  setContent(`<h2 class="content-title">${book}</h2><div class="content-meta">Raamattu · ${info.cat === 'UT' ? 'Uusi testamentti' : 'Vanha testamentti'} · KR-1938</div><div class="chapter-grid" style="margin-top:12px">${btns}</div>`);
+}
+
+async function openChapter(book, ch) {
+  const info = bookCodes[book];
+  setContent(`<h2 class="content-title">${book} — luku ${ch}</h2><div class="content-meta">Raamattu · KR-1938</div><button class="back-btn" onclick="openBook(null,'${book.replace(/'/g,"\\'")}')">← Takaisin lukuihin</button><p style="color:var(--text3);font-style:italic">Ladataan…</p>`);
+  const verses = await fetchChapter(book, ch);
+  const verseHtml = renderVerses(verses, book, ch);
+  // Kommentit jos on
+  let comHtml = '';
+  if (book === 'Johanneksen evankeliumi' && texts.joh_ev) {
+    const coms = texts.joh_ev.getComments(ch);
+    if (coms.length) {
+      comHtml = `<div class="comment-section"><h3>Kirkkohistorian kommentit — luku ${ch}</h3>${coms.map(c=>`<div class="comment-card"><div class="comment-who">${c.who}</div><div class="comment-text">${c.text}</div></div>`).join('')}</div>`;
+    }
+  }
+  setContent(`<h2 class="content-title">${book} — luku ${ch}</h2><div class="content-meta">Raamattu · KR-1938</div><button class="back-btn" onclick="openBook(null,'${book.replace(/'/g,"\\'")}')">← Takaisin lukuihin</button>${verseHtml}${comHtml}`);
+}
+
+function showChapter(key, ch) {
+  // Ohjataan uuteen fetchaavaan funktioon
+  openChapter('Johanneksen evankeliumi', ch);
+}
+
+function openPerson(el, name) {
+  setActive(el);
+  const allGroups = currentTab==='isaet' ? isaetGroups : refGroups;
+  let person = null;
+  allGroups.forEach(g=>g.people.forEach(p=>{if(p.name===name)person=p;}));
+  if (!person) return;
+  const worksHtml = person.works.map(w=>`<div class="work-item ${w.status==='valmis'?'available':''}" onclick="${w.key?`showWork('${w.key}')`:''}">`+
+    `<div class="work-title">${w.title}</div>`+
+    `<div class="work-status">${w.status==='valmis'?'✓ Käännetty suomeksi':'Käännös tulossa'}</div></div>`).join('');
+  setContent(`<h2 class="content-title">${name}</h2><div class="content-meta">${person.dates} · ${currentTab==='isaet'?'Kirkkoisä':'Reformaattori'}</div><div style="margin-top:20px">${worksHtml}</div>`);
+}
+
+function showWork(key) {
+  const d = texts[key];
+  if (!d) return;
+  showFatherText(key, d);
+}
+
+function showFatherText(key, d) {
+  const tagsHtml = d.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+  const chapHtml = d.chapters.map(ch=>`
+    <div style="margin-bottom:28px">
+      <div class="chapter-heading">${ch.num}. ${ch.title}</div>
+      ${ch.greek ? `<div style="font-size:12px;color:var(--text3);font-style:italic;margin-bottom:8px;font-family:serif">${ch.greek}</div>` : ''}
+      <p class="father-text">${ch.text}</p>
+      ${ch.note ? `<div class="father-note">${ch.note}</div>` : ''}
+    </div>`).join('');
+  // Etsi kenen kirjoittajan alla teos on
+  let authorName = '';
+  isaetGroups.forEach(g=>g.people.forEach(p=>{p.works.forEach(w=>{if(w.key===key)authorName=p.name;})}));
+  const backFn = authorName ? `openPerson(null,'${authorName}')` : '';
+  setContent(`
+    <h2 class="content-title">${d.title}</h2>
+    <div class="content-meta">${d.meta}</div>
+    ${backFn ? `<button class="back-btn" onclick="${backFn}">← Takaisin</button>` : ''}
+    <div style="margin-bottom:16px">${tagsHtml}</div>
+    <p class="father-intro">${d.intro}</p>
+    ${chapHtml}
+    <div class="source-note">Käännetty kreikankielisestä alkutekstistä. Suomennos © tämä projekti.</div>`);
+}
+
+function showIgnatios() {
+  const d = texts.ignatios_ef;
+  const tagsHtml = d.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+  const chapHtml = d.chapters.map(ch=>`
+    <div style="margin-bottom:28px">
+      <div class="chapter-heading">${ch.num}. ${ch.title}</div>
+      ${ch.greek ? `<div style="font-size:12px;color:var(--text3);font-style:italic;margin-bottom:8px;font-family:serif">${ch.greek}</div>` : ''}
+      <p class="father-text">${ch.text}</p>
+      ${ch.note ? `<div class="father-note">${ch.note}</div>` : ''}
+    </div>`).join('');
+  setContent(`
+    <h2 class="content-title">${d.title}</h2>
+    <div class="content-meta">${d.meta}</div>
+    <button class="back-btn" onclick="openPerson(null,'Ignatios Antiokialainen')">← Takaisin</button>
+    <div style="margin-bottom:16px">${tagsHtml}</div>
+    <p class="father-intro">${d.intro}</p>
+    ${chapHtml}
+    <div class="source-note">Käännetty kreikankielisestä alkutekstistä (Kirsopp Lake, Apostolic Fathers, 1912 — Public Domain). Suomennos © tämä projekti.</div>`);
+}
+
+// ── HAKU ─────────────────────────────────────────────────────────────────────
+
+function toggleChip(key) { chips[key]=!chips[key]; document.getElementById('chip-'+key).classList.toggle('on',chips[key]); updateFilterBtn(); }
+function updateFilterBtn() {
+  const b=document.getElementById('filter-book').value, p=document.getElementById('filter-person').value;
+  const all=chips.raamattu&&chips.isaet&&chips.ref;
+  document.getElementById('filter-btn').classList.toggle('has-filter',!all||b||p);
+}
+function resetFilters() {
+  chips.raamattu=chips.isaet=chips.ref=true;
+  ['raamattu','isaet','ref'].forEach(k=>document.getElementById('chip-'+k).classList.add('on'));
+  document.getElementById('filter-book').value='';
+  document.getElementById('filter-person').value='';
+  updateFilterBtn();
+}
+function toggleFilter() { document.getElementById('filter-panel').classList.toggle('open'); }
+document.addEventListener('click',e=>{
+  const fp=document.getElementById('filter-panel'),btn=document.getElementById('filter-btn');
+  if(fp.classList.contains('open')&&!fp.contains(e.target)&&e.target!==btn)fp.classList.remove('open');
+});
+function onSearchInput(v) { document.getElementById('search-clear').style.display=v?'block':'none'; }
+function clearSearch() {
+  document.getElementById('search-input').value='';
+  document.getElementById('search-clear').style.display='none';
+  setContent(`<div class="placeholder">Valitse teksti vasemmalta tai hae yläpalkista</div>`);
+}
+function hl(t,q) { return t.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<mark>${m}</mark>`); }
+function doSearch() {
+  const q=document.getElementById('search-input').value.trim(); if(!q)return;
+  document.getElementById('filter-panel').classList.remove('open');
+  const book=document.getElementById('filter-book').value, person=document.getElementById('filter-person').value, ql=q.toLowerCase();
+  const res=searchIndex.filter(r=>{
+    if(!chips[r.cat])return false;
+    if(book&&r.book!==book)return false;
+    if(person&&r.person!==person)return false;
+    return r.title.toLowerCase().includes(ql)||r.text.toLowerCase().includes(ql)||r.src.toLowerCase().includes(ql);
+  });
+  if(!res.length){setContent(`<div class="no-results">Ei hakutuloksia haulle "${q}"</div>`);return;}
+  const html=res.map((r,i)=>`<div class="search-result" onclick="sr${i}()"><div class="sr-source">${r.src}</div><div class="sr-title">${hl(r.title,q)}</div><div class="sr-snippet">${hl(r.text.substring(0,160),q)}…</div></div>`).join('');
+  setContent(`<p style="font-size:13px;color:var(--text3);margin-bottom:20px">${res.length} tulosta haulle "<strong>${q}</strong>"</p>${html}`);
+  res.forEach((r,i)=>{window[`sr${i}`]=r.action;});
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+renderSidebar();
+setContent(`<div class="placeholder">Tervetuloa!<br><span style="font-size:15px">Valitse teksti vasemmalta<br>tai hae yläpalkista</span></div>`);
+</script>
+</body>
+</html>
